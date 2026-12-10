@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ВышBuild, сводка</title>
+<style>
+  :root {
+    --bg: #f6f5f1; --fg: #1d1f24; --muted: #5d6168; --line: #d6d3ca;
+    --box: #ffffff; --ok: #2b7a4b; --bad: #b3412e; --none: #8a8f96;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #15171a; --fg: #e8e8e4; --muted: #9aa0a8; --line: #33383e;
+      --box: #1f2327; --ok: #6fc195; --bad: #ef8a78; --none: #7d848c;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #15171a; --fg: #e8e8e4; --muted: #9aa0a8; --line: #33383e;
+    --box: #1f2327; --ok: #6fc195; --bad: #ef8a78; --none: #7d848c;
+  }
+  body {
+    background: var(--bg); color: var(--fg); margin: 0;
+    font: 15px/1.5 "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+    padding-top: 24px; padding-bottom: 40px;
+  }
+  main { max-width: 900px; margin: 0 auto; }
+  h1 { font-size: 1.5rem; margin: 0 0 4px; }
+  .sub { color: var(--muted); margin: 0 0 20px; }
+  .totals { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; margin-bottom: 16px; }
+  .tile { background: var(--box); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
+  .tile b { display: block; font-size: 1.6rem; font-variant-numeric: tabular-nums; }
+  .tile span { color: var(--muted); font-size: 0.9rem; }
+  .bar { display: flex; height: 10px; border-radius: 6px; overflow: hidden; background: var(--line); margin-bottom: 20px; }
+  .bar i { display: block; height: 100%; }
+  .table-wrap { overflow-x: auto; background: var(--box); border: 1px solid var(--line); border-radius: 10px; }
+  table { border-collapse: collapse; width: 100%; min-width: 620px; }
+  th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; font-size: 0.85rem; }
+  tr:last-child td { border-bottom: 0; }
+  .badge { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 0.85rem; font-weight: 600; border: 1px solid currentColor; }
+  .ok { color: var(--ok); }
+  .bad { color: var(--bad); }
+  .none { color: var(--none); }
+  .why { color: var(--muted); font-size: 0.85rem; }
+  .notice { background: var(--box); border: 1px solid var(--bad); color: var(--bad); padding: 10px 14px; border-radius: 10px; margin-bottom: 16px; }
+  .empty { color: var(--muted); padding: 24px; text-align: center; }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Сводка по заданию</h1>
+  <p class="sub" id="sub">загружаю</p>
+  <div id="notice"></div>
+  <div class="totals" id="totals"></div>
+  <div class="bar" id="bar" aria-hidden="true"></div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>Студент</th><th>Файл</th><th>Загружено</th><th>Статус</th><th>Проверка на сборку</th></tr>
+      </thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </div>
+</main>
+<script>
+  const assignment = decodeURIComponent(location.pathname.split("/").filter(Boolean).pop() || "");
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+
+  function tile(label, value) {
+    return '<div class="tile"><b>' + value + '</b><span>' + label + '</span></div>';
+  }
+
+  function badge(row) {
+    if (row.build_passed === true) return '<span class="badge ok">собрался</span>';
+    if (row.build_passed === false) return '<span class="badge bad">не собрался</span>';
+    return '<span class="badge none">нет отчёта</span>';
+  }
+
+  function render(data) {
+    document.getElementById("sub").textContent = "задание " + data.assignment_id + ", сдач: " + data.totals.total;
+    if (data.analyze_unavailable) {
+      document.getElementById("notice").innerHTML = '<div class="notice">Сервис анализа сейчас недоступен, отчёты не загружены. Обновите страницу позже.</div>';
+    }
+    const t = data.totals;
+    document.getElementById("totals").innerHTML =
+      tile("всего сдач", t.total) + tile("собрались", t.passed) + tile("не собрались", t.failed) + tile("без отчёта", t.no_report);
+    const done = t.total || 1;
+    document.getElementById("bar").innerHTML =
+      '<i style="width:' + (100 * t.passed / done) + '%;background:var(--ok)"></i>' +
+      '<i style="width:' + (100 * t.failed / done) + '%;background:var(--bad)"></i>';
+    const rows = document.getElementById("rows");
+    if (!data.rows.length) {
+      rows.innerHTML = '<tr><td colspan="5" class="empty">сдач пока нет</td></tr>';
+      return;
+    }
+    rows.innerHTML = data.rows.map((r) =>
+      "<tr><td>" + esc(r.student) + "</td><td>" + esc(r.filename) + "</td><td>" + esc(r.submitted_at) +
+      "</td><td>" + esc(r.status) + "</td><td>" + badge(r) +
+      (r.failed_checks.length ? '<div class="why">не прошло: ' + esc(r.failed_checks.join(", ")) + "</div>" : "") +
+      "</td></tr>"
+    ).join("");
+  }
+
+  fetch("/assignments/" + encodeURIComponent(assignment) + "/reports")
+    .then((r) => r.json())
+    .then(render)
+    .catch(() => {
+      document.getElementById("sub").textContent = "не удалось загрузить сводку";
+    });
+</script>
+</body>
+</html>
