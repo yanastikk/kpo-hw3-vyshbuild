@@ -1,0 +1,292 @@
+{
+  "info": {
+    "name": "ВышBuild",
+    "_postman_id": "vyshbuild-dz3",
+    "description": "ДЗ-3. сдача, проверка, сводка. сначала health, потом submit, потом reports.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "gateway",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "submission_id",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "1. health шлюза",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{gateway}}/health",
+          "host": [
+            "{{gateway}}"
+          ],
+          "path": [
+            "health"
+          ]
+        }
+      }
+    },
+    {
+      "name": "2. сдать работу (ок)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{gateway}}/assignments/1/submissions",
+          "host": [
+            "{{gateway}}"
+          ],
+          "path": [
+            "assignments",
+            "1",
+            "submissions"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"student\": \"Соколова Анастасия\",\n  \"filename\": \"hw1.zip\",\n  \"content_base64\": \"UEsDBBQAAAAAAJmMil00srfgDAAAAAwAAAAHAAAAbWFpbi5weXByaW50KCdvaycpClBLAwQUAAAAAACZjIpdqrafeAYAAAAGAAAACQAAAFJFQURNRS5tZCMgaHcxClBLAQIUAxQAAAAAAJmMil00srfgDAAAAAwAAAAHAAAAAAAAAAAAAACAAQAAAABtYWluLnB5UEsBAhQDFAAAAAAAmYyKXaq2n3gGAAAABgAAAAkAAAAAAAAAAAAAAIABMQAAAFJFQURNRS5tZFBLBQYAAAAAAgACAGwAAABeAAAAAAA=\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": "var j = pm.response.json(); pm.collectionVariables.set('submission_id', j.submission ? j.submission.id : j.id);"
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. сдать пустой файл",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{gateway}}/assignments/1/submissions",
+          "host": [
+            "{{gateway}}"
+          ],
+          "path": [
+            "assignments",
+            "1",
+            "submissions"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"student\": \"Иванов Иван\",\n  \"filename\": \"empty.zip\",\n  \"content_base64\": \"\"\n}"
+        }
+      }
+    },
+    {
+      "name": "4. сдать не base64",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{gateway}}/assignments/1/submissions",
+          "host": [
+            "{{gateway}}"
+          ],
+          "path": [
+            "assignments",
+            "1",
+            "submissions"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"student\": \"Иванов Иван\",\n  \"filename\": \"bad.zip\",\n  \"content_base64\": \"%%%\"\n}"
+        }
+      }
+    },
+    {
+      "name": "5. сдача без студента",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{gateway}}/assignments/1/submissions",
+          "host": [
+            "{{gateway}}"
+          ],
+          "path": [
+            "assignments",
+            "1",
+            "submissions"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"student\": \"\",\n  \"filename\": \"x.zip\",\n  \"content_base64\": \"UEsDBBQAAAAAAJmMil00srfgDAAAAAwAAAAHAAAAbWFpbi5weXByaW50KCdvaycpClBLAwQUAAAAAACZjIpdqrafeAYAAAAGAAAACQAAAFJFQURNRS5tZCMgaHcxClBLAQIUAxQAAAAAAJmMil00srfgDAAAAAwAAAAHAAAAAAAAAAAAAACAAQAAAABtYWluLnB5UEsBAhQDFAAAAAAAmYyKXaq2n3gGAAAABgAAAAkAAAAAAAAAAAAAAIABMQAAAFJFQURNRS5tZFBLBQYAAAAAAgACAGwAAABeAAAAAAA=\"\n}"
+        }
+      }
+    },
+    {
+      "name": "6. статус сдачи",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{gateway}}/submissions/{{submission_id}}",
+          "host": [
+            "{{gateway}}"
+          ],
+          "path": [
+            "submissions",
+            "{{submission_id}}"
+          ]
+        }
+      }
+    },
+    {
+      "name": "7. отчёт по сдаче",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{gateway}}/submissions/{{submission_id}}/report",
+          "host": [
+            "{{gateway}}"
+          ],
+          "path": [
+            "submissions",
+            "{{submission_id}}",
+            "report"
+          ]
+        }
+      }
+    },
+    {
+      "name": "8. повторить проверку",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{gateway}}/submissions/{{submission_id}}/analyze",
+          "host": [
+            "{{gateway}}"
+          ],
+          "path": [
+            "submissions",
+            "{{submission_id}}",
+            "analyze"
+          ]
+        }
+      }
+    },
+    {
+      "name": "9. сводка по заданию",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{gateway}}/assignments/1/reports",
+          "host": [
+            "{{gateway}}"
+          ],
+          "path": [
+            "assignments",
+            "1",
+            "reports"
+          ]
+        }
+      }
+    },
+    {
+      "name": "10. несуществующая сдача",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{gateway}}/submissions/00000000000000000000000000000000",
+          "host": [
+            "{{gateway}}"
+          ],
+          "path": [
+            "submissions",
+            "00000000000000000000000000000000"
+          ]
+        }
+      }
+    },
+    {
+      "name": "11. неизвестный адрес",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{gateway}}/nothing",
+          "host": [
+            "{{gateway}}"
+          ],
+          "path": [
+            "nothing"
+          ]
+        }
+      }
+    }
+  ]
+}
